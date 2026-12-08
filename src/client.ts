@@ -3,7 +3,6 @@
 export interface ClientClass {
 	name: string;
 	category: string;
-	// The app's own device type, for the donut-response-by-device metric; there is no built-in detection.
 	device?: string;
 }
 
@@ -53,13 +52,14 @@ export function classifyClient(
 	const name = metricLabel(request.header(settings.clientNameHeader), 'unknown');
 	const fallback = { name, category: categoryOf(settings.clientCategories, name, request.header('user-agent')) };
 	if (!classify) return fallback;
-	let chosen: ClientClass | undefined;
 	try {
-		chosen = classify(request, fallback);
+		const chosen: ClientClass | undefined = classify(request, fallback);
+		const chosenName = metricLabel(chosen?.name, fallback.name);
+		const category = metricLabel(chosen?.category, fallback.category);
+		const device = chosen?.device;
+		return device === undefined ? { name: chosenName, category } : { name: chosenName, category, device: metricLabel(device, 'unknown') };
 	} catch {
 		// Classification feeds metrics only; a failing classifier must not fail the request.
 		return fallback;
 	}
-	const chosenClass = { name: metricLabel(chosen?.name, fallback.name), category: metricLabel(chosen?.category, fallback.category) };
-	return chosen?.device === undefined ? chosenClass : { ...chosenClass, device: metricLabel(chosen.device, 'unknown') };
 }

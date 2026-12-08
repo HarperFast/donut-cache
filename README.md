@@ -498,7 +498,7 @@ Recorded through Harper's analytics. Each distinct set of dimensions is its own 
 | `donut-response` | ms in Harper | page label, client name, HIT/MISS/ERROR |
 | `donut-response-by-device` | ms in Harper | page label, device, HIT/MISS/ERROR; only when `classify` gives a device |
 | `donut-origin` | ms fetching the page from the origin, retries included | page label, the origin's status, or `timeout` or `error` when it never answered |
-| `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS |
+| `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS/ERROR |
 | `donut-data` | ms resolving values | page kind, client name |
 | `donut-source-withheld` | count | source, client name |
 | `donut-site-divergence` | count | the component whose site value was withheld |

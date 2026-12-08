@@ -21,7 +21,6 @@ export interface SourceContext {
 // page known to have changed (purge) is invalidated, and an invalidated record is never served.
 export const pageServesStale = (entry: CacheEntry | undefined): boolean => isServableEntry(entry) && typeof entry?.expiresAt === 'number';
 
-// The origin's status after retries, else 'timeout' or 'error' when it never answered.
 const originOutcomeOf = (error: unknown): string => {
 	if (!(error instanceof OriginError)) return 'error';
 	if (error.originStatus) return String(error.originStatus);
@@ -41,8 +40,8 @@ export async function loadPageShell(runtime: ShellRuntime, url: string, context:
 		runtime.analytics(performance.now() - startedAt, 'donut-origin', runtime.pageLabel(url), originOutcomeOf(error));
 		throw error;
 	}
-	runtime.analytics(origin.fetchMs, 'donut-origin', runtime.pageLabel(url), String(origin.status));
 	const fetchedAt = Date.now();
+	runtime.analytics(origin.fetchMs, 'donut-origin', runtime.pageLabel(url), String(origin.status));
 	const isHtml = origin.contentType?.toLowerCase().includes('text/html') ?? false;
 	const pageExpiresAt = (): number => pageExpiry(url, fetchedAt, origin.cacheControl, settings);
 	const stored = (status: number, location: string | null, expiresAt: number): PageShell => {

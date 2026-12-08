@@ -65,7 +65,17 @@ export class ShellRuntime {
 		this.app = deps.app;
 		this.store = deps.store;
 		this.logger = deps.logger ?? {};
-		this.analytics = deps.analytics ?? (() => {});
+		const record = deps.analytics;
+		// Metrics are best-effort: a failing recorder must never fail a request or a page fill.
+		this.analytics = record
+			? (value, metric, ...dimensions) => {
+					try {
+						record(value, metric, ...dimensions);
+					} catch (error) {
+						this.logger.trace?.(`Recording ${metric} failed: ${(error as Error).message}`);
+					}
+				}
+			: () => {};
 		this.fetchImpl = deps.fetchImpl ?? fetch;
 		this.#settings = deps.settings;
 		this.#scheduledHttp = sourceHttp(deps.settings, false, this.fetchImpl);
@@ -94,8 +104,6 @@ export class ShellRuntime {
 		return live ? this.#liveHttp : this.#scheduledHttp;
 	}
 
-	// A page's label in metrics: the app's metricPage, else its page group, else 'other'. A hook that throws, or a
-	// label that isn't short printable text, counts as 'other'.
 	pageLabel(url: string): string {
 		try {
 			return metricLabel(this.app.metricPage ? this.app.metricPage(url) : groupOf(url, this.#settings.pageGroups)?.name, 'other');

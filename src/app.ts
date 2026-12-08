@@ -60,8 +60,7 @@ export interface ShellApp {
 	// Who a request is from, for metrics: given the default classification (from clients.nameHeader and
 	// clients.categories), return the app's own, e.g. parsed from an edge's bot-classification header.
 	classify?: ClassifyClient;
-	// The page's label in metrics, from its origin URL. Each label is its own series, so return a small fixed set
-	// (a page type, a section), never the path itself. Default: the page group's name, else 'other'.
+	// Each label is its own analytics series: return a small fixed set (a page type, a section), never the path itself.
 	metricPage?(url: string): string;
 	templateCode: TemplateCode;
 }

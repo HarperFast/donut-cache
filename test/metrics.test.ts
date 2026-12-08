@@ -82,3 +82,18 @@ test('a response is counted by page label, client and cache, and by device when 
 	]);
 	assert.deepEqual(of('donut-response-by-category')[0], ['training', 'static', 'MISS'], 'the page kind stays in the category metric');
 });
+
+test('a recorder that throws fails neither the page fill nor the response', async () => {
+	const origin = fakeFetch(() => html('<html><body>ok</body></html>'));
+	const { runtime, metrics, warnings } = testRuntime({}, GROUPS, origin.fetch);
+	metrics.push = () => {
+		throw new Error('analytics table unavailable');
+	};
+	const response = await handleRequest(runtime, {
+		method: 'GET',
+		url: '/plans/basic.html',
+		headers: new Headers({ 'x-harper-token': 'edge-secret', 'x-forwarded-host': 'www.example.com' }),
+	});
+	assert.equal(response.status, 200);
+	assert.deepEqual(warnings, []);
+});
