@@ -51,7 +51,7 @@ const isRetryable = (error: unknown): boolean => error instanceof TypeError || i
 async function readBody(response: Response, url: string): Promise<string> {
 	const declared = Number(response.headers.get('content-length'));
 	if (declared > MAX_BODY_BYTES || !response.body) {
-		await response.body?.cancel();
+		await response.body?.cancel().catch(() => {});
 		if (declared > MAX_BODY_BYTES) throw new OriginError(`Origin body for ${url} is over ${MAX_BODY_BYTES} bytes`, 502, { originStatus: response.status });
 		return '';
 	}
