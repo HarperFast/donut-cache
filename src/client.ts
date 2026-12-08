@@ -27,9 +27,8 @@ export const AI_AGENT_CATEGORIES: readonly ClientCategoryRule[] = [
 	{ category: 'training', pattern: /GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|cohere-ai|Google-Extended|Applebot-Extended/i },
 ];
 
-// Labels become analytics dimensions, each value its own series, and some a response header: short printable text.
+// Labels become analytics dimensions, each value its own series, and some a response header: bounded printable text.
 const PRINTABLE = /^[\x20-\x7e]+$/;
-// Longer, so an app can label pages by path from a fixed list.
 export const PAGE_LABEL_LENGTH = 256;
 
 export const metricLabel = (value: unknown, fallback: string, maxLength = 64): string => {
