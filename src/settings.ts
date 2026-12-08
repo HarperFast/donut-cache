@@ -1,4 +1,4 @@
-import { AI_AGENT_CATEGORIES, metricLabel, type ClientCategoryRule } from './client.ts';
+import { AI_AGENT_CATEGORIES, metricLabel, PAGE_LABEL_LENGTH, type ClientCategoryRule } from './client.ts';
 import type { PageGroup } from './pageGroups.ts';
 import { isClockTime, isTimeZone } from './schedule.ts';
 import { SOURCE_MODES, type SourcePolicy } from './pageData.ts';
@@ -179,8 +179,8 @@ function pageGroups(value: unknown, timeZone: string): readonly PageGroup[] {
 	return value.map((group, index) => {
 		const path = `pages.groups[${index}]`;
 		if (!isRecord(group)) throw new InvalidSettingError(`${path} must be a mapping`);
-		const name = metricLabel(group.name, '');
-		if (!name) throw new InvalidSettingError(`${path}.name must be printable text of 1 to 64 characters`);
+		const name = metricLabel(group.name, '', PAGE_LABEL_LENGTH);
+		if (!name) throw new InvalidSettingError(`${path}.name must be printable text of 1 to ${PAGE_LABEL_LENGTH} characters`);
 		if (names.has(name)) throw new InvalidSettingError(`${path}.name '${name}' is used twice`);
 		names.add(name);
 		if (typeof group.match !== 'string' || !group.match) throw new InvalidSettingError(`${path}.match must be a regular expression`);

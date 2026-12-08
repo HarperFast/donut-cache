@@ -155,7 +155,7 @@ curl -H "x-harper-token: $EDGE_TOKEN" -H 'x-forwarded-host: www.example.com' \
 | `params` | Query parameters that choose values. |
 | `strip` | What the stored page keeps of the origin's HTML. |
 | `classify` | Your own client classifier, for metrics. |
-| `metricPage` | Your own page label for metrics. |
+| `metricPage` | Your own page label for metrics, up to 256 printable characters. |
 | `placeholders` | Extra patterns of text written only while a value is missing. |
 | `isUnfilled` | Your own check of each rendered slot, for what the built-in checks don't read, such as JSON-LD. |
 | `isNotFound` | Recognizes a 200 page that is really the site's not-found page. |
@@ -489,9 +489,9 @@ By default, responses carry no ETag, Last-Modified or Age, and conditional reque
 
 ## Metrics
 
-Recorded through Harper's analytics. Each distinct set of dimensions is its own series, so every dimension takes a small, fixed set of values: a page is counted by its label, never its path, and a client by its classified name, never its raw user agent.
+Recorded through Harper's analytics. Each distinct set of dimensions is its own series, so every dimension takes a fixed set of values: a page is counted by its label, never by whatever path was requested, and a client by its classified name, never its raw user agent.
 
-**Page label.** `metricPage(url)` in your app, given the page's origin URL, returns its label, such as a page type or a section. Without it, the label is the page's [group](#page-groups) name, else `other`. A hook that throws, or a label that isn't 1 to 64 printable characters, counts as `other`.
+**Page label.** `metricPage(url)` in your app, given the page's origin URL, returns its label, such as a page type, a section, or the page's path when it is on a fixed list you keep. Without it, the label is the page's [group](#page-groups) name, else `other`. A hook that throws, or a label that isn't 1 to 256 printable characters, counts as `other`. Client names, categories and devices stay at 64.
 
 | Metric | Value | Dimensions |
 | --- | --- | --- |

@@ -14,7 +14,11 @@ test("a page's label is the app's metricPage, else its page group, else 'other'"
 	assert.equal(runtime.pageLabel('https://www.example.com/about.html'), 'other');
 	const label = (metricPage: (url: string) => string) => testRuntime({ metricPage }, GROUPS).runtime.pageLabel('https://www.example.com/plans/basic.html');
 	assert.equal(label((url) => (url.endsWith('basic.html') ? 'basic' : 'other')), 'basic');
-	assert.equal(label(() => 'x'.repeat(65)), 'other', 'too long for a label');
+	const path = `/personal/plans/${'premium-'.repeat(13)}comparison.html`;
+	assert.equal(path.length, 135);
+	assert.equal(label(() => path), path, 'a page label may be a long path');
+	assert.equal(label(() => 'x'.repeat(256)), 'x'.repeat(256));
+	assert.equal(label(() => 'x'.repeat(257)), 'other', 'too long for a page label');
 	assert.equal(label(() => 'tab\there'), 'other', 'not printable');
 	assert.equal(
 		label(() => {
@@ -22,6 +26,15 @@ test("a page's label is the app's metricPage, else its page group, else 'other'"
 		}),
 		'other'
 	);
+});
+
+test('page group names may be as long as any page label; client labels stay short', () => {
+	const name = 'g'.repeat(200);
+	const { runtime } = testRuntime({}, { pages: { groups: [{ name, match: '^/plans', refreshSeconds: 3600 }] } });
+	assert.equal(runtime.pageLabel('https://www.example.com/plans/basic.html'), name);
+	assert.throws(() => settingsWith({ pages: { groups: [{ name: 'g'.repeat(257), match: '^/plans', refreshSeconds: 3600 }] } }), /1 to 256 characters/);
+	const device = classifyClient({ header: () => null }, settingsWith(), (_r, fallback) => ({ ...fallback, device: 'd'.repeat(65) })).device;
+	assert.equal(device, 'unknown');
 });
 
 test("an app's classifier may add a device; an unusable one is 'unknown', and none adds nothing", () => {

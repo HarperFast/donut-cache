@@ -1,5 +1,5 @@
 import type { ResolvedApp } from './app.ts';
-import { metricLabel } from './client.ts';
+import { metricLabel, PAGE_LABEL_LENGTH } from './client.ts';
 import { CompressedBodyCache } from './compress.ts';
 import { sourceHttp, type SourceHttp } from './origin.ts';
 import { groupOf } from './pageGroups.ts';
@@ -108,7 +108,7 @@ export class ShellRuntime {
 
 	pageLabel(url: string): string {
 		try {
-			return metricLabel(this.app.metricPage ? this.app.metricPage(url) : groupOf(url, this.#settings.pageGroups)?.name, 'other');
+			return metricLabel(this.app.metricPage ? this.app.metricPage(url) : groupOf(url, this.#settings.pageGroups)?.name, 'other', PAGE_LABEL_LENGTH);
 		} catch {
 			return 'other';
 		}
