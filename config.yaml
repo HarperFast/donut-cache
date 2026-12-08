@@ -1,0 +1,16 @@
+# What the plugin provides to the Harper application that lists it:
+#   graphqlSchema: the PageShell, SourceSnapshot and SourcePolicy tables.
+#   jsResource:    POST /admin/purge.
+#   pluginModule:  extension.js, which reads the application's options (scope.options), loads its appModule and
+#                  serves pages at path.
+# Paths name the compiled output in dist/, which npm builds on install from git and on pack (the prepare script).
+# The application supplies its options under this plugin's key in its own config.yaml; see README.md.
+rest: true
+
+graphqlSchema:
+  files: schema.graphql
+
+jsResource:
+  files: dist/src/resources.js
+
+pluginModule: dist/extension.js

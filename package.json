@@ -1,0 +1,73 @@
+{
+	"name": "@harperfast/donut-cache",
+	"version": "0.1.0",
+	"type": "module",
+	"description": "Donut caching for Harper: cache each page once as a shell, and fill the values its scripts would write in a browser per request, each from its own cache.",
+	"license": "Apache-2.0",
+	"author": {
+		"name": "HarperDB, Inc.",
+		"email": "opensource@harperdb.io",
+		"url": "https://harper.fast"
+	},
+	"homepage": "https://github.com/HarperFast/donut-cache#readme",
+	"bugs": {
+		"url": "https://github.com/HarperFast/donut-cache/issues"
+	},
+	"keywords": [
+		"harper",
+		"harper-plugin",
+		"donut-caching",
+		"cache",
+		"edge-side-includes",
+		"server-side-rendering",
+		"bots",
+		"seo"
+	],
+	"main": "./dist/extension.js",
+	"types": "./dist/src/index.d.ts",
+	"exports": {
+		".": {
+			"donut-cache-source": "./src/index.ts",
+			"types": "./dist/src/index.d.ts",
+			"default": "./dist/src/index.js"
+		},
+		"./extension": {
+			"types": "./dist/extension.d.ts",
+			"default": "./dist/extension.js"
+		}
+	},
+	"files": [
+		"config.yaml",
+		"schema.graphql",
+		"dist",
+		"LICENSE"
+	],
+	"scripts": {
+		"build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+		"prepare": "npm run build",
+		"test": "node --conditions=donut-cache-source --test --test-timeout=30000 \"test/**/*.test.ts\"",
+		"typecheck": "tsc",
+		"example": "node example/run.ts"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"dependencies": {
+		"node-html-parser": "7.0.1"
+	},
+	"peerDependencies": {
+		"harper": ">=5.4.3"
+	},
+	"devDependencies": {
+		"@types/node": "24.19.4",
+		"harper": "5.4.3",
+		"typescript": "7.0.2"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/HarperFast/donut-cache.git"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}

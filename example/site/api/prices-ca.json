@@ -1,0 +1,1 @@
+{ "region": "ca", "currency": "CAD", "effectiveDate": "2026-12-04", "plans": { "basic": { "monthly": 12 }, "pro": { "monthly": 31.5 } } }

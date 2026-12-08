@@ -1,0 +1,1 @@
+{ "region": "us", "currency": "USD", "effectiveDate": "2026-12-04", "plans": { "basic": { "monthly": 9 }, "pro": { "monthly": 24 }, "team": { "monthly": 40 } } }

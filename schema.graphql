@@ -1,0 +1,45 @@
+# A page as the origin served it, split into fixed segments and slots. Keyed by origin URL; refetched after
+# pages.refreshSeconds (pages.notFoundRefreshSeconds for a gone page), or at once after a purge or a template-code change.
+type PageShell @table(expiration: 86400, eviction: 86400) {
+	url: String @primaryKey
+	status: Int
+	location: String
+	template: Any
+	sources: [String] @indexed
+	fetchedAt: Float
+	fetchMs: Float
+	builtWith: String
+}
+
+# One row per scheduled source and key ("<source>:<key>"), refetched under the source's policy.
+type SourceSnapshot @table(expiration: 86400, eviction: 86400) {
+	id: String @primaryKey
+	source: String
+	key: String
+	data: Any
+	fetchedAt: Float
+	version: String
+	expiresAt: Float
+}
+
+# Values a feed pushed for a pushed source, one row per "<source>:<key>". Written through POST /admin/push or the
+# state API, never fetched; judged fresh by validUntil, else observedAt plus the source's ttlSeconds.
+type PushedRecord @table {
+	id: String @primaryKey
+	source: String @indexed
+	key: String
+	data: Any
+	version: String
+	observedAt: Float
+	validUntil: Float
+}
+
+# Runtime overrides of a source's policy, by source id. Unset fields keep the default.
+type SourcePolicy @table @export {
+	id: String @primaryKey
+	mode: String
+	ttlSeconds: Int
+	refreshAt: String
+	retryUnchanged: Boolean
+	staleSeconds: Int
+}

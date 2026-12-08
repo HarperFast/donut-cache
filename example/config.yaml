@@ -1,0 +1,24 @@
+# The example application. Harper serves bots the example site's pages at /bot/<path>, with prices, the price date and
+# the promo note written in. run.ts installs the plugin from its packed tarball and starts this against a local
+# fixture origin at https://localhost:8443.
+rest: true
+
+'@harperfast/donut-cache':
+  package: '@harperfast/donut-cache'
+  appModule: src/shell.ts
+  path: /bot
+  appOptions:
+    apiOrigin: https://localhost:8443
+  originHosts: [localhost:8443]
+  timeZone: America/New_York
+  edge:
+    tokenEnv: EDGE_TOKEN
+  origin:
+    identityEnv: ORIGIN_IDENTITY_VALUE
+  pages:
+    groups:
+      - { name: plans, match: '^/plans', refreshSeconds: 3600 }
+  sources:
+    policies:
+      prices:
+        staleSeconds: 600

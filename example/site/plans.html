@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<title>Plans and prices | Example Outfitters</title>
+	<meta name="description" content="Compare Example Outfitters plans.">
+	<meta name="viewport" content="width=device-width">
+	<link rel="canonical" href="https://www.example.com/plans.html">
+	<link rel="stylesheet" href="/site.css">
+	<script src="/prices.js"></script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Example Outfitters plans","offers":[{"@type":"Offer","sku":"basic","price":"--","priceCurrency":"USD"},{"@type":"Offer","sku":"pro","price":"--","priceCurrency":"USD"},{"@type":"Offer","sku":"team","price":"--","priceCurrency":"USD"}]}</script>
+</head>
+<body data-default-region="us">
+	<h1>Plans</h1>
+	<p class="region-notice" hidden></p>
+	<p class="promo-note" style="display: none">Your promo code is applied at checkout.</p>
+	<section class="plan">
+		<h2>Basic</h2>
+		<p class="price-line">Basic costs <span class="plan-price" data-plan="basic">$--</span> a month. No contract.</p>
+	</section>
+	<section class="plan">
+		<h2>Pro</h2>
+		<p class="price-line">Pro costs <span class="plan-price" data-plan="pro">$--</span> a month. Cancel any time.</p>
+	</section>
+	<p class="price-date-line">Prices in your region as of <span class="price-date">!priceDate</span>.</p>
+	<div class="price-error">Prices are unavailable right now. Please try again later.</div>
+</body>
+</html>
