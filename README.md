@@ -540,6 +540,8 @@ On each node's first worker, a job checks every `sources.refreshCheckSeconds`. S
 ## Installation notes
 
 - **JavaScript is built on install.** The package ships compiled JavaScript and type declarations in `dist/`. npm builds them with the `prepare` script, both when it installs from git (installing the dev dependencies to do so) and on `npm pack`. So your tests import the package with plain Node, and Harper loads it with any module loader.
+- **Harper is an optional peer dependency.** The Harper that runs your application provides `harper` to its components, so npm doesn't install a second copy (with its native modules) beside it. Keep `harper` in your application's devDependencies for types and tests, as usual.
+- **Let install scripts run.** Harper's `deploy_component` installs without running scripts unless it is given `install_allow_scripts: true`. Without it, a git install of donut-cache never runs `prepare`, so `dist/` is missing.
 - **Install a real copy.** Install the plugin inside your application, which a git or tarball install does. With Harper's default `applications.allowedDirectory: app`, a plugin linked from outside the application (`npm link`, or `file:` to a folder) cannot load your app module.
 
 ## Develop

@@ -58,6 +58,11 @@
 	"peerDependencies": {
 		"harper": ">=5.4.3"
 	},
+	"peerDependenciesMeta": {
+		"harper": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
 		"@types/node": "24.19.4",
 		"harper": "5.4.3",
