@@ -18,10 +18,12 @@ export type OriginConfig = Pick<
 // statusCode 502/504 lets Harper's staleIfError serve the last good cached value.
 export class OriginError extends Error {
 	statusCode: number;
-	constructor(message: string, statusCode: number, options?: ErrorOptions) {
+	originStatus?: number;
+	constructor(message: string, statusCode: number, options?: ErrorOptions & { originStatus?: number }) {
 		super(message, options);
 		this.name = 'OriginError';
 		this.statusCode = statusCode;
+		this.originStatus = options?.originStatus;
 	}
 }
 
@@ -49,8 +51,8 @@ const isRetryable = (error: unknown): boolean => error instanceof TypeError || i
 async function readBody(response: Response, url: string): Promise<string> {
 	const declared = Number(response.headers.get('content-length'));
 	if (declared > MAX_BODY_BYTES || !response.body) {
-		await response.body?.cancel();
-		if (declared > MAX_BODY_BYTES) throw new OriginError(`Origin body for ${url} is over ${MAX_BODY_BYTES} bytes`, 502);
+		await response.body?.cancel().catch(() => {});
+		if (declared > MAX_BODY_BYTES) throw new OriginError(`Origin body for ${url} is over ${MAX_BODY_BYTES} bytes`, 502, { originStatus: response.status });
 		return '';
 	}
 	const chunks: Uint8Array[] = [];
@@ -59,7 +61,7 @@ async function readBody(response: Response, url: string): Promise<string> {
 		size += chunk.byteLength;
 		if (size > MAX_BODY_BYTES) {
 			await response.body.cancel().catch(() => {});
-			throw new OriginError(`Origin body for ${url} is over ${MAX_BODY_BYTES} bytes`, 502);
+			throw new OriginError(`Origin body for ${url} is over ${MAX_BODY_BYTES} bytes`, 502, { originStatus: response.status });
 		}
 		chunks.push(chunk);
 	}
@@ -103,7 +105,7 @@ export async function requestOrigin(
 				};
 			}
 			await response.body?.cancel().catch(() => {});
-			failure = new OriginError(`Origin answered ${response.status} for ${url}`, response.status === 504 ? 504 : 502);
+			failure = new OriginError(`Origin answered ${response.status} for ${url}`, response.status === 504 ? 504 : 502, { originStatus: response.status });
 		} catch (error) {
 			if (error instanceof OriginError || !isRetryable(error)) throw error instanceof OriginError ? error : wrap(url, attempt, error);
 			failure = error;

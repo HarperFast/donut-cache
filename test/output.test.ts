@@ -119,3 +119,13 @@ test('the state API fills a page the way it is served, and is available once the
 		activateRuntime(undefined);
 	}
 });
+
+test("an output that reads the client is versioned by it, so one client's body is never served to another", async () => {
+	const { get } = outputRuntime({ validators: true });
+	const byClient: OutputDefinition = { name: 'by-client', path: '/by-client', contentType: 'text/plain', render: (context) => context.client.name };
+	const first = await get(byClient, '/plans.html');
+	const other = await get(byClient, '/plans.html', { 'x-harper-client': 'ClaudeBot' });
+	assert.equal(bodyOf(other.body), 'ClaudeBot');
+	assert.notEqual(other.headers.get('etag'), first.headers.get('etag'));
+	assert.equal((await get(byClient, '/plans.html', { 'if-none-match': first.headers.get('etag') ?? '' })).status, 304);
+});

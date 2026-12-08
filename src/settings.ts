@@ -1,4 +1,4 @@
-import { AI_AGENT_CATEGORIES, clientLabel, type ClientCategoryRule } from './client.ts';
+import { AI_AGENT_CATEGORIES, metricLabel, type ClientCategoryRule } from './client.ts';
 import type { PageGroup } from './pageGroups.ts';
 import { isClockTime, isTimeZone } from './schedule.ts';
 import { SOURCE_MODES, type SourcePolicy } from './pageData.ts';
@@ -179,7 +179,7 @@ function pageGroups(value: unknown, timeZone: string): readonly PageGroup[] {
 	return value.map((group, index) => {
 		const path = `pages.groups[${index}]`;
 		if (!isRecord(group)) throw new InvalidSettingError(`${path} must be a mapping`);
-		const name = clientLabel(group.name, '');
+		const name = metricLabel(group.name, '');
 		if (!name) throw new InvalidSettingError(`${path}.name must be printable text of 1 to 64 characters`);
 		if (names.has(name)) throw new InvalidSettingError(`${path}.name '${name}' is used twice`);
 		names.add(name);
@@ -217,7 +217,7 @@ function clientCategories(value: unknown): readonly ClientCategoryRule[] {
 	return value.map((rule, index) => {
 		const path = `clients.categories[${index}]`;
 		if (!isRecord(rule) || typeof rule.match !== 'string' || !rule.match) throw new InvalidSettingError(`${path} must be { category, match }`);
-		const category = clientLabel(rule.category, '');
+		const category = metricLabel(rule.category, '');
 		if (!category) throw new InvalidSettingError(`${path}.category must be printable text of 1 to 64 characters`);
 		try {
 			return { category, pattern: new RegExp(rule.match, 'i') };

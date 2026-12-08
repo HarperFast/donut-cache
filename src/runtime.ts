@@ -1,6 +1,8 @@
 import type { ResolvedApp } from './app.ts';
+import { metricLabel } from './client.ts';
 import { CompressedBodyCache } from './compress.ts';
 import { sourceHttp, type SourceHttp } from './origin.ts';
+import { groupOf } from './pageGroups.ts';
 import { PolicyResolver } from './policy.ts';
 import type { ShellSettings } from './settings.ts';
 import type { ShellStore } from './store.ts';
@@ -63,7 +65,19 @@ export class ShellRuntime {
 		this.app = deps.app;
 		this.store = deps.store;
 		this.logger = deps.logger ?? {};
-		this.analytics = deps.analytics ?? (() => {});
+		const record = deps.analytics;
+		// Metrics are best-effort: a failing recorder must never fail a request or a page fill.
+		this.analytics = record
+			? (value, metric, ...dimensions) => {
+					try {
+						record(value, metric, ...dimensions);
+					} catch (error) {
+						try {
+							this.logger.trace?.(`Recording ${metric} failed: ${error instanceof Error ? error.message : String(error)}`);
+						} catch {}
+					}
+				}
+			: () => {};
 		this.fetchImpl = deps.fetchImpl ?? fetch;
 		this.#settings = deps.settings;
 		this.#scheduledHttp = sourceHttp(deps.settings, false, this.fetchImpl);
@@ -90,5 +104,13 @@ export class ShellRuntime {
 
 	http(live: boolean): SourceHttp {
 		return live ? this.#liveHttp : this.#scheduledHttp;
+	}
+
+	pageLabel(url: string): string {
+		try {
+			return metricLabel(this.app.metricPage ? this.app.metricPage(url) : groupOf(url, this.#settings.pageGroups)?.name, 'other');
+		} catch {
+			return 'other';
+		}
 	}
 }

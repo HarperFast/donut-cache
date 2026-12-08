@@ -1,5 +1,5 @@
 import { shortHash } from './hash.ts';
-import { fetchOrigin, OriginError } from './origin.ts';
+import { fetchOrigin, OriginError, type OriginResponse } from './origin.ts';
 import { pageExpiry } from './pageGroups.ts';
 import type { SourcePolicy } from './pageData.ts';
 import { originUrlOf } from './request.ts';
@@ -21,13 +21,27 @@ export interface SourceContext {
 // page known to have changed (purge) is invalidated, and an invalidated record is never served.
 export const pageServesStale = (entry: CacheEntry | undefined): boolean => isServableEntry(entry) && typeof entry?.expiresAt === 'number';
 
+const originOutcomeOf = (error: unknown): string => {
+	if (!(error instanceof OriginError)) return 'error';
+	if (error.originStatus) return String(error.originStatus);
+	return error.statusCode === 504 ? 'timeout' : 'error';
+};
+
 // Pages (200), permanent redirects and pages the origin says are gone are stored; anything else passes through with
 // noCacheStore, so a transient origin failure is never cached.
 export async function loadPageShell(runtime: ShellRuntime, url: string, context: SourceContext): Promise<PageShell> {
 	const { settings, app } = runtime;
 	if (originUrlOf(url, settings) === null) throw new OriginError(`Not a page Harper serves: ${url}`, 400);
-	const origin = await fetchOrigin(url, settings, runtime.fetchImpl);
+	const startedAt = performance.now();
+	let origin: OriginResponse;
+	try {
+		origin = await fetchOrigin(url, settings, runtime.fetchImpl);
+	} catch (error) {
+		runtime.analytics(performance.now() - startedAt, 'donut-origin', runtime.pageLabel(url), originOutcomeOf(error));
+		throw error;
+	}
 	const fetchedAt = Date.now();
+	runtime.analytics(origin.fetchMs, 'donut-origin', runtime.pageLabel(url), String(origin.status));
 	const isHtml = origin.contentType?.toLowerCase().includes('text/html') ?? false;
 	const pageExpiresAt = (): number => pageExpiry(url, fetchedAt, origin.cacheControl, settings);
 	const stored = (status: number, location: string | null, expiresAt: number): PageShell => {

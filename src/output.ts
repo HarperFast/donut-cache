@@ -40,7 +40,10 @@ export function trackedContext(runtime: ShellRuntime, output: OutputDefinition, 
 	const { params } = runtime.app;
 	const context: OutputContext = {
 		url: target.originUrl,
-		client: target.client,
+		get client() {
+			reads.add(`client:${JSON.stringify(target.client)}`);
+			return target.client;
+		},
 		param(name) {
 			if (!params.has(name)) throw new Error(`Output ${output.name} reads request parameter ${name}, which the app does not declare`);
 			reads.add(`param:${params.version(name, target.request)}`);

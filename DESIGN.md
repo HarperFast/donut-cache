@@ -68,6 +68,8 @@ client → edge (chooses what to route) → Harper <path>/<page path> → on a m
 - **The default output is for readers that run no scripts and apply no CSS** (`resolveStripOptions`). For them, scripts, stylesheets, resource hints, `data-*` and `on*` attributes, browser-only meta tags, decorative SVGs and comments are not content, and whitespace runs are noise. Every removal can be turned off (`StripOptions`). With all of them off, the stored page keeps the origin's markup except the slots. That is the shape for readers who run the page's scripts, for whom binders decide what a slot renders.
 - **Who a request is from feeds metrics and one response header, nothing else** (`classifyClient`). It is never part of the cache key and never changes what a page shows, so a misclassified client gets the same page as any other.
 - **Classification cannot fail a request.** A classifier that throws, or returns a label that isn't short printable text, leaves the default classification in place. Labels become analytics dimensions and a header value, hence the limit.
+- **Every metric dimension has a small, fixed set of values** (`ShellRuntime.pageLabel`, `metricLabel`). Each distinct combination becomes its own analytics series, so pages are counted by an app-chosen label (default: the page group), clients by their classified name and device, and origin answers by status, never by path or raw user agent. The plugin's own dimensions are bounded by construction; for labels an app supplies (`metricPage`, a classifier's name and device), `metricLabel` enforces only the shape and the app owns the bound.
+- **Metrics never fail a request** (`ShellRuntime` constructor, `pageLabel`). A label hook that throws or returns unusable text counts as `other`, and a recorder that throws is logged at trace and ignored.
 
 ## Responses
 
@@ -87,7 +89,7 @@ client → edge (chooses what to route) → Harper <path>/<page path> → on a m
 
   So a cached entry can never serve bytes for a different body.
 - **`render` sees only the parameters its slot declared in `reads`** (`renderPage`). A binder therefore cannot depend on a parameter the content version doesn't carry.
-- **An output's content version covers everything it read** (`trackedContext`): its name, the request's URL, and every value, page and parameter read through its context, sorted so read order doesn't matter. Its context is all an output may read, or a cached body could be served for other inputs.
+- **An output's content version covers everything it read** (`trackedContext`): its name, the request's URL, and every value, page, parameter and client field read through its context, sorted so read order doesn't matter. Its context is all an output may read, or a cached body could be served for other inputs.
 - **Outputs keep the request contract** (`handleOutput` calls `resolveRequest`), so an output exposes nothing a page request couldn't.
 - **No mount sits under another** (`resolveOutputs`). Harper hands a request to the first handler whose path prefix matches, so an output under the page path, or under another output, would never be reached reliably.
 

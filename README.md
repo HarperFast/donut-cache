@@ -155,6 +155,7 @@ curl -H "x-harper-token: $EDGE_TOKEN" -H 'x-forwarded-host: www.example.com' \
 | `params` | Query parameters that choose values. |
 | `strip` | What the stored page keeps of the origin's HTML. |
 | `classify` | Your own client classifier, for metrics. |
+| `metricPage` | Your own page label for metrics. |
 | `placeholders` | Extra patterns of text written only while a value is missing. |
 | `isUnfilled` | Your own check of each rendered slot, for what the built-in checks don't read, such as JSON-LD. |
 | `isNotFound` | Recognizes a 200 page that is really the site's not-found page. |
@@ -307,7 +308,7 @@ Who a request is from feeds metrics and the `x-harper-client-category` header, n
   - `live`: fetches made while a person waits (ChatGPT-User, Claude-User, Perplexity-User…);
   - `search`: AI search indexers (OAI-SearchBot, PerplexityBot, Amazonbot…);
   - `training`: training crawlers (GPTBot, ClaudeBot, CCBot…).
-- **`classify(request, fallback)`.** Your own classifier, for a CDN that sends its verdict in its own header. It reads headers through `request.header(name)` and returns `{ name, category }`. A classifier that throws, or returns a label that isn't 1 to 64 printable characters, leaves the default in place. `categoryOf(rules, ...names)` applies a rule list to names your classifier extracts.
+- **`classify(request, fallback)`.** Your own classifier, for a CDN that sends its verdict in its own header. It reads headers through `request.header(name)` and returns `{ name, category }`, plus an optional `device` (such as `mobile` or `desktop`) for the `donut-response-by-device` metric; there is no built-in device detection. A classifier that throws, or returns a label that isn't 1 to 64 printable characters, leaves the default in place; an unusable `device` counts as `unknown`. `categoryOf(rules, ...names)` applies a rule list to names your classifier extracts.
 
 ```ts
 // A CDN that sends "x-bot-verdict: amazonbot; category=Search Engine"
@@ -346,7 +347,7 @@ interface OutputContext {
 }
 ```
 
-An output is served under the same request contract as pages, compressed and cached per content version, with the same validators. Its content version covers its name, the request's URL and everything `render` read through the context, so **`render` must depend on nothing else**. A withheld value is absent from the map `values` returns, and its source is named in `x-harper-withheld`. An error with a 4xx `statusCode` is answered with that status and message; any other is logged and answered 500.
+An output is served under the same request contract as pages, compressed and cached per content version, with the same validators. Its content version covers its name, the request's URL and everything `render` read through the context, `client` included, so **`render` must depend on nothing else**. A shared cache in front of Harper doesn't know the client class, so an output that renders by `client` needs `cacheControl` left at `no-store` or the edge keying on the headers it classifies by. A withheld value is absent from the map `values` returns, and its source is named in `x-harper-withheld`. An error with a 4xx `statusCode` is answered with that status and message; any other is logged and answered 500.
 
 ```ts
 // GET /offers?region=ca
@@ -488,12 +489,16 @@ By default, responses carry no ETag, Last-Modified or Age, and conditional reque
 
 ## Metrics
 
-Recorded through Harper's analytics:
+Recorded through Harper's analytics. Each distinct set of dimensions is its own series, so every dimension takes a small, fixed set of values: a page is counted by its label, never its path, and a client by its classified name, never its raw user agent.
+
+**Page label.** `metricPage(url)` in your app, given the page's origin URL, returns its label, such as a page type or a section. Without it, the label is the page's [group](#page-groups) name, else `other`. A hook that throws, or a label that isn't 1 to 64 printable characters, counts as `other`.
 
 | Metric | Value | Dimensions |
 | --- | --- | --- |
-| `donut-response` | ms in Harper | page kind, client name, HIT/MISS |
-| `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS |
+| `donut-response` | ms in Harper | page label, client name, HIT/MISS/ERROR |
+| `donut-response-by-device` | ms in Harper | page label, device, HIT/MISS/ERROR; only when `classify` gives a device |
+| `donut-origin` | ms fetching the page from the origin, retries included | page label, the origin's status, or `timeout` or `error` when no complete answer arrived |
+| `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS/ERROR |
 | `donut-data` | ms resolving values | page kind, client name |
 | `donut-source-withheld` | count | source, client name |
 | `donut-site-divergence` | count | the component whose site value was withheld |
@@ -501,7 +506,7 @@ Recorded through Harper's analytics:
 | `donut-rendered-placeholder` | count | the binder whose output still had a placeholder |
 | `donut-output` | ms in Harper | output name, client name, status |
 
-Report fully cached pages (`static`, `scheduled`, `pushed`) and `perRequest` pages separately. Their response times differ by design, so an average of the two describes neither.
+Report fully cached pages (`static`, `scheduled`, `pushed`) and `perRequest` pages separately, from the page kind in `donut-response-by-category` or `donut-data`. Their response times differ by design, so an average of the two describes neither.
 
 ## Logs
 
@@ -535,6 +540,8 @@ On each node's first worker, a job checks every `sources.refreshCheckSeconds`. S
 ## Installation notes
 
 - **JavaScript is built on install.** The package ships compiled JavaScript and type declarations in `dist/`. npm builds them with the `prepare` script, both when it installs from git (installing the dev dependencies to do so) and on `npm pack`. So your tests import the package with plain Node, and Harper loads it with any module loader.
+- **Harper is an optional peer dependency.** The Harper that runs your application provides `harper` to its components, so npm doesn't install a second copy (with its native modules) beside it. Keep `harper` in your application's devDependencies for types and tests, as usual.
+- **Let install scripts run.** Harper's `deploy_component` installs without running scripts unless it is given `install_allow_scripts: true`. Without it, a git install of donut-cache never runs `prepare`, so `dist/` is missing.
 - **Install a real copy.** Install the plugin inside your application, which a git or tarball install does. With Harper's default `applications.allowedDirectory: app`, a plugin linked from outside the application (`npm link`, or `file:` to a folder) cannot load your app module.
 
 ## Develop
