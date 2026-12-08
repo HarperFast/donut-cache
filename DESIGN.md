@@ -89,7 +89,7 @@ client → edge (chooses what to route) → Harper <path>/<page path> → on a m
 
   So a cached entry can never serve bytes for a different body.
 - **`render` sees only the parameters its slot declared in `reads`** (`renderPage`). A binder therefore cannot depend on a parameter the content version doesn't carry.
-- **An output's content version covers everything it read** (`trackedContext`): its name, the request's URL, and every value, page and parameter read through its context, sorted so read order doesn't matter. Its context is all an output may read, or a cached body could be served for other inputs.
+- **An output's content version covers everything it read** (`trackedContext`): its name, the request's URL, and every value, page, parameter and client field read through its context, sorted so read order doesn't matter. Its context is all an output may read, or a cached body could be served for other inputs.
 - **Outputs keep the request contract** (`handleOutput` calls `resolveRequest`), so an output exposes nothing a page request couldn't.
 - **No mount sits under another** (`resolveOutputs`). Harper hands a request to the first handler whose path prefix matches, so an output under the page path, or under another output, would never be reached reliably.
 

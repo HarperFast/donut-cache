@@ -347,7 +347,7 @@ interface OutputContext {
 }
 ```
 
-An output is served under the same request contract as pages, compressed and cached per content version, with the same validators. Its content version covers its name, the request's URL and everything `render` read through the context, so **`render` must depend on nothing else**. A withheld value is absent from the map `values` returns, and its source is named in `x-harper-withheld`. An error with a 4xx `statusCode` is answered with that status and message; any other is logged and answered 500.
+An output is served under the same request contract as pages, compressed and cached per content version, with the same validators. Its content version covers its name, the request's URL and everything `render` read through the context, `client` included, so **`render` must depend on nothing else**. A shared cache in front of Harper doesn't know the client class, so an output that renders by `client` needs `cacheControl` left at `no-store` or the edge keying on the headers it classifies by. A withheld value is absent from the map `values` returns, and its source is named in `x-harper-withheld`. An error with a 4xx `statusCode` is answered with that status and message; any other is logged and answered 500.
 
 ```ts
 // GET /offers?region=ca
@@ -497,7 +497,7 @@ Recorded through Harper's analytics. Each distinct set of dimensions is its own 
 | --- | --- | --- |
 | `donut-response` | ms in Harper | page label, client name, HIT/MISS/ERROR |
 | `donut-response-by-device` | ms in Harper | page label, device, HIT/MISS/ERROR; only when `classify` gives a device |
-| `donut-origin` | ms fetching the page from the origin, retries included | page label, the origin's status, or `timeout` or `error` when it never answered |
+| `donut-origin` | ms fetching the page from the origin, retries included | page label, the origin's status, or `timeout` or `error` when no complete answer arrived |
 | `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS/ERROR |
 | `donut-data` | ms resolving values | page kind, client name |
 | `donut-source-withheld` | count | source, client name |

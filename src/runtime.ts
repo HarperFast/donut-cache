@@ -72,7 +72,9 @@ export class ShellRuntime {
 					try {
 						record(value, metric, ...dimensions);
 					} catch (error) {
-						this.logger.trace?.(`Recording ${metric} failed: ${error instanceof Error ? error.message : String(error)}`);
+						try {
+							this.logger.trace?.(`Recording ${metric} failed: ${error instanceof Error ? error.message : String(error)}`);
+						} catch {}
 					}
 				}
 			: () => {};

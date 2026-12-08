@@ -1,5 +1,5 @@
-// Who a request is from, for metrics and the x-harper-client-category header only: never part of the cache key, and
-// never a reason to show a reader different values.
+// Who a request is from, for metrics and the x-harper-client-category header: never part of a page's cache key, and
+// never a reason to show a page's reader different values. An output that reads it is versioned by it.
 export interface ClientClass {
 	name: string;
 	category: string;
