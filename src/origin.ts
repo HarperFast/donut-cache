@@ -18,10 +18,13 @@ export type OriginConfig = Pick<
 // statusCode 502/504 lets Harper's staleIfError serve the last good cached value.
 export class OriginError extends Error {
 	statusCode: number;
-	constructor(message: string, statusCode: number, options?: ErrorOptions) {
+	// What the origin answered, when it answered at all.
+	originStatus?: number;
+	constructor(message: string, statusCode: number, options?: ErrorOptions & { originStatus?: number }) {
 		super(message, options);
 		this.name = 'OriginError';
 		this.statusCode = statusCode;
+		this.originStatus = options?.originStatus;
 	}
 }
 
@@ -103,7 +106,7 @@ export async function requestOrigin(
 				};
 			}
 			await response.body?.cancel().catch(() => {});
-			failure = new OriginError(`Origin answered ${response.status} for ${url}`, response.status === 504 ? 504 : 502);
+			failure = new OriginError(`Origin answered ${response.status} for ${url}`, response.status === 504 ? 504 : 502, { originStatus: response.status });
 		} catch (error) {
 			if (error instanceof OriginError || !isRetryable(error)) throw error instanceof OriginError ? error : wrap(url, attempt, error);
 			failure = error;

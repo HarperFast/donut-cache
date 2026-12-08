@@ -1,6 +1,8 @@
 import type { ResolvedApp } from './app.ts';
+import { metricLabel } from './client.ts';
 import { CompressedBodyCache } from './compress.ts';
 import { sourceHttp, type SourceHttp } from './origin.ts';
+import { groupOf } from './pageGroups.ts';
 import { PolicyResolver } from './policy.ts';
 import type { ShellSettings } from './settings.ts';
 import type { ShellStore } from './store.ts';
@@ -90,5 +92,15 @@ export class ShellRuntime {
 
 	http(live: boolean): SourceHttp {
 		return live ? this.#liveHttp : this.#scheduledHttp;
+	}
+
+	// A page's label in metrics: the app's metricPage, else its page group, else 'other'. A hook that throws, or a
+	// label that isn't short printable text, counts as 'other'.
+	pageLabel(url: string): string {
+		try {
+			return metricLabel(this.app.metricPage ? this.app.metricPage(url) : groupOf(url, this.#settings.pageGroups)?.name, 'other');
+		} catch {
+			return 'other';
+		}
 	}
 }

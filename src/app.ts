@@ -60,6 +60,9 @@ export interface ShellApp {
 	// Who a request is from, for metrics: given the default classification (from clients.nameHeader and
 	// clients.categories), return the app's own, e.g. parsed from an edge's bot-classification header.
 	classify?: ClassifyClient;
+	// The page's label in metrics, from its origin URL. Each label is its own series, so return a small fixed set
+	// (a page type, a section), never the path itself. Default: the page group's name, else 'other'.
+	metricPage?(url: string): string;
 	templateCode: TemplateCode;
 }
 
@@ -82,6 +85,7 @@ export interface ResolvedApp {
 	outputs: readonly OutputDefinition[];
 	isNotFound(html: string, url: string): boolean;
 	classify?: ClassifyClient;
+	metricPage?: (url: string) => string;
 	buildId: string;
 }
 
@@ -185,6 +189,7 @@ export function resolveApp(app: ShellApp, settings: Pick<ShellSettings, 'sourceP
 		outputs: resolveOutputs(app.outputs ?? [], settings.path),
 		isNotFound: app.isNotFound ?? (() => false),
 		classify: app.classify,
+		metricPage: app.metricPage,
 		buildId: templateBuildId(app.templateCode, strip),
 	};
 }

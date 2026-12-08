@@ -50,8 +50,10 @@ function finishPage(
 	const harperMs = stamp(response, target, startedAt, timing);
 	response.headers.set('x-cache', pageCache);
 	response.headers.set('x-harper-page-kind', kind);
-	runtime.analytics(harperMs, 'donut-response', kind, target.client.name, pageCache);
+	const page = runtime.pageLabel(target.originUrl);
+	runtime.analytics(harperMs, 'donut-response', page, target.client.name, pageCache);
 	runtime.analytics(harperMs, 'donut-response-by-category', target.client.category, kind, pageCache);
+	if (target.client.device) runtime.analytics(harperMs, 'donut-response-by-device', page, target.client.device, pageCache);
 	return response;
 }
 

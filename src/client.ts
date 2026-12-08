@@ -3,6 +3,8 @@
 export interface ClientClass {
 	name: string;
 	category: string;
+	// The app's own device type, for the donut-response-by-device metric; there is no built-in detection.
+	device?: string;
 }
 
 export interface ClientCategoryRule {
@@ -26,10 +28,10 @@ export const AI_AGENT_CATEGORIES: readonly ClientCategoryRule[] = [
 	{ category: 'training', pattern: /GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|cohere-ai|Google-Extended|Applebot-Extended/i },
 ];
 
-// Names and categories become analytics dimensions and a response header, so they are short printable text.
+// Labels become analytics dimensions, each value its own series, and some a response header: short printable text.
 const LABEL = /^[\x20-\x7e]{1,64}$/;
 
-export const clientLabel = (value: unknown, fallback: string): string => {
+export const metricLabel = (value: unknown, fallback: string): string => {
 	const text = typeof value === 'string' ? value.trim() : '';
 	return LABEL.test(text) ? text : fallback;
 };
@@ -48,7 +50,7 @@ export function classifyClient(
 	settings: { clientNameHeader: string; clientCategories: readonly ClientCategoryRule[] },
 	classify?: ClassifyClient
 ): ClientClass {
-	const name = clientLabel(request.header(settings.clientNameHeader), 'unknown');
+	const name = metricLabel(request.header(settings.clientNameHeader), 'unknown');
 	const fallback = { name, category: categoryOf(settings.clientCategories, name, request.header('user-agent')) };
 	if (!classify) return fallback;
 	let chosen: ClientClass | undefined;
@@ -58,5 +60,6 @@ export function classifyClient(
 		// Classification feeds metrics only; a failing classifier must not fail the request.
 		return fallback;
 	}
-	return { name: clientLabel(chosen?.name, fallback.name), category: clientLabel(chosen?.category, fallback.category) };
+	const chosenClass = { name: metricLabel(chosen?.name, fallback.name), category: metricLabel(chosen?.category, fallback.category) };
+	return chosen?.device === undefined ? chosenClass : { ...chosenClass, device: metricLabel(chosen.device, 'unknown') };
 }

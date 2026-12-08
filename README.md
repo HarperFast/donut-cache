@@ -155,6 +155,7 @@ curl -H "x-harper-token: $EDGE_TOKEN" -H 'x-forwarded-host: www.example.com' \
 | `params` | Query parameters that choose values. |
 | `strip` | What the stored page keeps of the origin's HTML. |
 | `classify` | Your own client classifier, for metrics. |
+| `metricPage` | Your own page label for metrics. |
 | `placeholders` | Extra patterns of text written only while a value is missing. |
 | `isUnfilled` | Your own check of each rendered slot, for what the built-in checks don't read, such as JSON-LD. |
 | `isNotFound` | Recognizes a 200 page that is really the site's not-found page. |
@@ -307,7 +308,7 @@ Who a request is from feeds metrics and the `x-harper-client-category` header, n
   - `live`: fetches made while a person waits (ChatGPT-User, Claude-User, Perplexity-User…);
   - `search`: AI search indexers (OAI-SearchBot, PerplexityBot, Amazonbot…);
   - `training`: training crawlers (GPTBot, ClaudeBot, CCBot…).
-- **`classify(request, fallback)`.** Your own classifier, for a CDN that sends its verdict in its own header. It reads headers through `request.header(name)` and returns `{ name, category }`. A classifier that throws, or returns a label that isn't 1 to 64 printable characters, leaves the default in place. `categoryOf(rules, ...names)` applies a rule list to names your classifier extracts.
+- **`classify(request, fallback)`.** Your own classifier, for a CDN that sends its verdict in its own header. It reads headers through `request.header(name)` and returns `{ name, category }`, plus an optional `device` (such as `mobile` or `desktop`) for the `donut-response-by-device` metric; there is no built-in device detection. A classifier that throws, or returns a label that isn't 1 to 64 printable characters, leaves the default in place; an unusable `device` counts as `unknown`. `categoryOf(rules, ...names)` applies a rule list to names your classifier extracts.
 
 ```ts
 // A CDN that sends "x-bot-verdict: amazonbot; category=Search Engine"
@@ -488,11 +489,15 @@ By default, responses carry no ETag, Last-Modified or Age, and conditional reque
 
 ## Metrics
 
-Recorded through Harper's analytics:
+Recorded through Harper's analytics. Each distinct set of dimensions is its own series, so every dimension takes a small, fixed set of values: a page is counted by its label, never its path, and a client by its classified name, never its raw user agent.
+
+**Page label.** `metricPage(url)` in your app, given the page's origin URL, returns its label, such as a page type or a section. Without it, the label is the page's [group](#page-groups) name, else `other`. A hook that throws, or a label that isn't 1 to 64 printable characters, counts as `other`.
 
 | Metric | Value | Dimensions |
 | --- | --- | --- |
-| `donut-response` | ms in Harper | page kind, client name, HIT/MISS |
+| `donut-response` | ms in Harper | page label, client name, HIT/MISS/ERROR |
+| `donut-response-by-device` | ms in Harper | page label, device, HIT/MISS/ERROR; only when `classify` gives a device |
+| `donut-origin` | ms fetching the page from the origin, retries included | page label, the origin's status, or `timeout` or `error` when it never answered |
 | `donut-response-by-category` | ms in Harper | client category, page kind, HIT/MISS |
 | `donut-data` | ms resolving values | page kind, client name |
 | `donut-source-withheld` | count | source, client name |
@@ -501,7 +506,7 @@ Recorded through Harper's analytics:
 | `donut-rendered-placeholder` | count | the binder whose output still had a placeholder |
 | `donut-output` | ms in Harper | output name, client name, status |
 
-Report fully cached pages (`static`, `scheduled`, `pushed`) and `perRequest` pages separately. Their response times differ by design, so an average of the two describes neither.
+Report fully cached pages (`static`, `scheduled`, `pushed`) and `perRequest` pages separately, from the page kind in `donut-response-by-category` or `donut-data`. Their response times differ by design, so an average of the two describes neither.
 
 ## Logs
 
