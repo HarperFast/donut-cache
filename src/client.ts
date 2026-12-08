@@ -27,12 +27,13 @@ export const AI_AGENT_CATEGORIES: readonly ClientCategoryRule[] = [
 	{ category: 'training', pattern: /GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|cohere-ai|Google-Extended|Applebot-Extended/i },
 ];
 
-// Labels become analytics dimensions, each value its own series, and some a response header: short printable text.
-const LABEL = /^[\x20-\x7e]{1,64}$/;
+// Labels become analytics dimensions, each value its own series, and some a response header: bounded printable text.
+const PRINTABLE = /^[\x20-\x7e]+$/;
+export const PAGE_LABEL_LENGTH = 256;
 
-export const metricLabel = (value: unknown, fallback: string): string => {
+export const metricLabel = (value: unknown, fallback: string, maxLength = 64): string => {
 	const text = typeof value === 'string' ? value.trim() : '';
-	return LABEL.test(text) ? text : fallback;
+	return text.length <= maxLength && PRINTABLE.test(text) ? text : fallback;
 };
 
 // The first rule matching the edge's client name, then the user agent; 'other' when none does.
